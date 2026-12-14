@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #f4f7f2;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(
+      ellipse 120% 80% at 50% 0%,
+      #eaf4ec 0%,
+      #f4f7f2 48%,
+      #f8faf7 100%
+    );
+    color: #0f172a;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.botanical-hero-mesh {
+  background:
+    radial-gradient(circle at 85% 18%, rgba(52, 211, 153, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.16) 0%, transparent 42%),
+    linear-gradient(135deg, #0f291e 0%, #1b4332 52%, #2d6a4f 100%);
+}
+
+.ph-spectrum-bar {
+  background: linear-gradient(
+    90deg,
+    #dc2626 0%,
+    #f97316 18%,
+    #eab308 32%,
+    #16a34a 45%,
+    #15803d 58%,
+    #0ea5e9 76%,
+    #4f46e5 100%
+  );
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

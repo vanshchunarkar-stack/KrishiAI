@@ -1,0 +1,243 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Hardened global primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'hi', 'mr'];
+    }
+
+    function isValidGrowthStage(stage) {
+      return stage is string && stage in [
+        'Pre-Sowing',
+        'Sowing',
+        'Vegetative',
+        'Flowering',
+        'Fruiting/Pod Filling',
+        'Harvest'
+      ];
+    }
+
+    function isValidNitrogen(level) {
+      return level is string && level in ['Low', 'Medium', 'High'];
+    }
+
+    function isValidConfidence(level) {
+      return level is string && level in ['High', 'Medium', 'Low'];
+    }
+
+    function hasValidSymptomsList(symptoms) {
+      return symptoms is list
+        && symptoms.size() <= 6
+        && (symptoms.size() == 0 || (symptoms[0] is string && symptoms[0].size() >= 1 && symptoms[0].size() <= 120));
+    }
+
+    // Pillar 2: Validation Blueprint for FarmerProfile (matches firebase-blueprint.json verbatim)
+    function isValidFarmerProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'language',
+          'selectedCrop',
+          'growthStage',
+          'locationName',
+          'locationDistrict',
+          'locationState',
+          'locationLat',
+          'locationLon',
+          'hasSoilOverride',
+          'soilTexture',
+          'soilPh',
+          'soilNitrogen',
+          'soilOrganicCarbonPct',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'language',
+          'selectedCrop',
+          'growthStage',
+          'locationName',
+          'locationDistrict',
+          'locationState',
+          'locationLat',
+          'locationLon',
+          'hasSoilOverride',
+          'soilTexture',
+          'soilPh',
+          'soilNitrogen',
+          'soilOrganicCarbonPct',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && isValidLanguage(data.language)
+        && data.selectedCrop is string && data.selectedCrop.size() >= 1 && data.selectedCrop.size() <= 120
+        && isValidGrowthStage(data.growthStage)
+        && data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 160
+        && data.locationDistrict is string && data.locationDistrict.size() >= 1 && data.locationDistrict.size() <= 100
+        && data.locationState is string && data.locationState.size() <= 100
+        && data.locationLat is number && data.locationLat >= -90 && data.locationLat <= 90
+        && data.locationLon is number && data.locationLon >= -180 && data.locationLon <= 180
+        && data.hasSoilOverride is bool
+        && data.soilTexture is string && data.soilTexture.size() >= 1 && data.soilTexture.size() <= 100
+        && data.soilPh is number && data.soilPh >= 4.5 && data.soilPh <= 9.5
+        && isValidNitrogen(data.soilNitrogen)
+        && data.soilOrganicCarbonPct is number && data.soilOrganicCarbonPct >= 0.1 && data.soilOrganicCarbonPct <= 3.5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Pillar 2: Validation Blueprint for CropScanRecord (matches firebase-blueprint.json verbatim)
+    function isValidCropScan(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'cropName',
+          'diagnosis',
+          'confidence',
+          'confidencePercent',
+          'symptoms',
+          'organicSummary',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'cropName',
+          'diagnosis',
+          'confidence',
+          'confidencePercent',
+          'symptoms',
+          'organicSummary',
+          'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 100
+        && data.diagnosis is string && data.diagnosis.size() >= 1 && data.diagnosis.size() <= 180
+        && isValidConfidence(data.confidence)
+        && data.confidencePercent is int && data.confidencePercent >= 0 && data.confidencePercent <= 100
+        && hasValidSymptomsList(data.symptoms)
+        && data.organicSummary is string && data.organicSummary.size() >= 1 && data.organicSummary.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isProfileSyncAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'displayName',
+        'language',
+        'selectedCrop',
+        'growthStage',
+        'locationName',
+        'locationDistrict',
+        'locationState',
+        'locationLat',
+        'locationLon',
+        'hasSoilOverride',
+        'soilTexture',
+        'soilPh',
+        'soilNitrogen',
+        'soilOrganicCarbonPct',
+        'updatedAt'
+      ]);
+    }
+
+    function isSoilCardUpdateAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'hasSoilOverride',
+        'soilTexture',
+        'soilPh',
+        'soilNitrogen',
+        'soilOrganicCarbonPct',
+        'updatedAt'
+      ]);
+    }
+
+    // Collection: /users/{userId} (PII strictly isolated to verified owner; no collection list)
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidFarmerProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidFarmerProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isProfileSyncAction() || isSoilCardUpdateAction());
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Subcollection: /users/{userId}/scans/{scanId} (Master Gate checks parent user profile exists)
+      match /scans/{scanId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(scanId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isVerifiedOwner(userId)
+          && resource.data.uid == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(scanId)
+          && isValidCropScan(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(scanId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

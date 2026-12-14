@@ -1,0 +1,6 @@
+{
+  "name": "KrishiAI",
+  "description": "AI-Powered Agricultural Advisory Platform with live internet crop intelligence, hyperlocal weather & soil telemetry, and visual leaf disease diagnosis.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "FarmerProfile": {
+      "title": "FarmerProfile",
+      "description": "Authenticated farmer preferences, active farm location, and optional custom Soil Health Card values.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the farmer."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name from Google account."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified email address of the farmer (private PII)."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "mr"],
+          "description": "Preferred UI and advisory language."
+        },
+        "selectedCrop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Active selected crop query."
+        },
+        "growthStage": {
+          "type": "string",
+          "enum": [
+            "Pre-Sowing",
+            "Sowing",
+            "Vegetative",
+            "Flowering",
+            "Fruiting/Pod Filling",
+            "Harvest"
+          ],
+          "description": "Active crop growth stage."
+        },
+        "locationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Formatted farm location name."
+        },
+        "locationDistrict": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Farm district name."
+        },
+        "locationState": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Farm state name."
+        },
+        "locationLat": {
+          "type": "number",
+          "description": "Latitude coordinate (-90 to 90)."
+        },
+        "locationLon": {
+          "type": "number",
+          "description": "Longitude coordinate (-180 to 180)."
+        },
+        "hasSoilOverride": {
+          "type": "boolean",
+          "description": "Whether farmer applied custom Soil Health Card lab values."
+        },
+        "soilTexture": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Soil texture label."
+        },
+        "soilPh": {
+          "type": "number",
+          "description": "Soil pH value between 4.5 and 9.5."
+        },
+        "soilNitrogen": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High"],
+          "description": "Available nitrogen classification."
+        },
+        "soilOrganicCarbonPct": {
+          "type": "number",
+          "description": "Organic carbon percentage between 0.1 and 3.5."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "language",
+        "selectedCrop",
+        "growthStage",
+        "locationName",
+        "locationDistrict",
+        "locationState",
+        "locationLat",
+        "locationLon",
+        "hasSoilOverride",
+        "soilTexture",
+        "soilPh",
+        "soilNitrogen",
+        "soilOrganicCarbonPct",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CropScanRecord": {
+      "title": "CropScanRecord",
+      "description": "Saved metadata summary of an AI visual crop leaf/stem diagnosis for a signed-in farmer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Detected or hinted crop name."
+        },
+        "diagnosis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Primary disease, pest, or health verdict."
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"],
+          "description": "Diagnostic confidence tier."
+        },
+        "confidencePercent": {
+          "type": "integer",
+          "description": "Confidence percentage from 0 to 100."
+        },
+        "symptoms": {
+          "type": "array",
+          "description": "Bounded list of up to 6 observed symptoms."
+        },
+        "organicSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Concise organic action summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "cropName",
+        "diagnosis",
+        "confidence",
+        "confidencePercent",
+        "symptoms",
+        "organicSummary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/FarmerProfile"
+      },
+      "description": "Private farmer account profile containing PII (email) and saved farm advisory/soil settings."
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": {
+        "$ref": "#/entities/CropScanRecord"
+      },
+      "description": "Per-farmer saved crop scan diagnosis metadata records."
+    }
+  }
+}
